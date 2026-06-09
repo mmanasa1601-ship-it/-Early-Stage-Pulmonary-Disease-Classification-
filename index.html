@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SpiroVision AI — Lung Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#030712;--bg2:#0d1117;--bg3:#161b22;
+  --teal:#00d4aa;--blue:#3b82f6;--purple:#a855f7;
+  --amber:#f59e0b;--red:#ef4444;--green:#22c55e;
+  --orange:#f97316;--border:#1e2d3d;
+  --text:#e2e8f0;--muted:#64748b;
+  --fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);display:flex;flex-direction:column;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* NAV */
+nav{
+  flex-shrink:0;padding:0.85rem 1.5rem;
+  background:rgba(3,7,18,0.9);backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,212,170,0.1);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.nav-logo{font-family:var(--fh);font-size:1.25rem;font-weight:800;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-right{display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;}
+.nav-user{font-size:0.82rem;color:var(--muted);background:var(--bg3);
+  border:1px solid var(--border);border-radius:100px;padding:0.35rem 0.9rem;}
+.nav-user span{color:var(--teal);}
+.lang-sel{background:var(--bg3);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:0.35rem 0.7rem;font-size:0.8rem;outline:none;cursor:pointer;}
+.nbtn{background:transparent;border:1px solid var(--border);color:var(--muted);
+  border-radius:8px;padding:0.35rem 0.8rem;font-size:0.8rem;cursor:pointer;transition:all 0.2s;}
+.nbtn:hover{border-color:var(--teal);color:var(--teal);}
+
+/* LAYOUT */
+.app-wrap{display:flex;flex:1;min-height:0;}
+
+/* SIDEBAR */
+.sidebar{width:210px;flex-shrink:0;background:var(--bg2);
+  border-right:1px solid var(--border);padding:1.2rem 0.8rem;overflow-y:auto;}
+.sb-sec{font-size:0.67rem;color:var(--muted);text-transform:uppercase;
+  letter-spacing:0.12em;padding:0 0.6rem;margin:1rem 0 0.5rem;}
+.sb-sec:first-child{margin-top:0;}
+.sb-lnk{display:flex;align-items:center;gap:0.65rem;padding:0.55rem 0.8rem;
+  border-radius:10px;color:var(--muted);font-size:0.85rem;cursor:pointer;
+  transition:all 0.2s;margin-bottom:0.2rem;border:1px solid transparent;}
+.sb-lnk:hover{background:rgba(0,212,170,0.05);color:var(--text);}
+.sb-lnk.on{background:rgba(0,212,170,0.1);color:var(--teal);border-color:rgba(0,212,170,0.2);}
+.sb-ic{font-size:0.95rem;width:18px;text-align:center;}
+
+/* CONTENT */
+.content{flex:1;padding:2rem;overflow-y:auto;}
+.page{display:none;}.page.on{display:block;}
+
+/* PAGE HEADER */
+.ptitle{font-family:var(--fh);font-size:1.8rem;font-weight:800;letter-spacing:-0.03em;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.psub{color:var(--muted);font-size:0.88rem;margin-top:0.4rem;margin-bottom:1.5rem;}
+
+/* CARD */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:1.2rem;}
+.card-hd{padding:0.9rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.7rem;}
+.dots{display:flex;gap:0.35rem;}
+.dot{width:9px;height:9px;border-radius:50%;}
+.card-t{font-family:var(--fh);font-size:0.88rem;font-weight:700;margin-left:0.3rem;}
+.card-bd{padding:1.3rem;}
+
+/* TWO COLUMNS */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+@media(max-width:820px){.two{grid-template-columns:1fr;}}
+
+/* FORM */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;}
+.fg{margin-bottom:0.8rem;}
+.fl{display:block;font-size:0.72rem;color:var(--muted);text-transform:uppercase;
+  letter-spacing:0.08em;margin-bottom:0.3rem;}
+.fi{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:9px;
+  padding:0.65rem 0.85rem;color:var(--text);font-family:var(--fb);font-size:0.88rem;outline:none;transition:border-color 0.2s;}
+.fi:focus{border-color:rgba(0,212,170,0.5);}
+.rw{margin-bottom:0.9rem;}
+.rt{display:flex;justify-content:space-between;margin-bottom:0.3rem;}
+.rl{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+.rv{font-family:var(--fm);font-size:0.8rem;color:var(--teal);}
+input[type=range]{width:100%;height:4px;background:var(--border);border-radius:2px;outline:none;-webkit-appearance:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;background:var(--teal);border-radius:50%;box-shadow:0 0 6px rgba(0,212,170,0.5);}
+
+/* BUTTONS */
+.btn-go{
+  width:100%;padding:0.9rem;margin-top:0.8rem;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  border:none;border-radius:12px;color:#000;
+  font-family:var(--fh);font-weight:700;font-size:0.93rem;cursor:pointer;transition:all 0.2s;
+}
+.btn-go:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,212,170,0.3);}
+.btn-go:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
+
+/* RESULTS */
+.res-box{border-radius:14px;padding:1.8rem;text-align:center;border:2px solid;margin-bottom:1.2rem;}
+.res-box.green{background:rgba(34,197,94,0.07);border-color:rgba(34,197,94,0.4);}
+.res-box.amber{background:rgba(245,158,11,0.07);border-color:rgba(245,158,11,0.4);}
+.res-box.orange{background:rgba(249,115,22,0.07);border-color:rgba(249,115,22,0.4);}
+.res-box.red{background:rgba(239,68,68,0.07);border-color:rgba(239,68,68,0.4);}
+.rdisease{font-family:var(--fh);font-size:2rem;font-weight:800;margin-bottom:0.3rem;}
+.rstage{color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem;}
+.rconf{font-family:var(--fm);font-size:2.8rem;color:var(--teal);}
+.rconf-l{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;}
+.radvice{margin-top:1rem;padding:0.9rem;border-radius:9px;
+  background:rgba(255,255,255,0.04);font-size:0.84rem;color:var(--muted);line-height:1.6;}
+
+/* METRICS ROW */
+.mets{display:grid;grid-template-columns:repeat(3,1fr);gap:0.7rem;margin-bottom:1.2rem;}
+.met{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:0.8rem;text-align:center;}
+.met-v{font-family:var(--fm);font-size:1rem;color:var(--teal);}
+.met-n{font-size:0.67rem;color:var(--muted);margin-top:0.2rem;}
+
+/* STAGE BAR */
+.sbar-lbls{display:flex;justify-content:space-between;font-size:0.67rem;color:var(--muted);margin-bottom:0.4rem;}
+.sbar-track{height:9px;background:var(--bg2);border-radius:4px;overflow:hidden;border:1px solid var(--border);}
+.sbar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--amber),var(--orange),var(--red));transition:width 1.2s cubic-bezier(.4,0,.2,1);width:0%;}
+
+/* RISK GRID */
+.rgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:0.8rem;margin-top:1rem;}
+@media(max-width:650px){.rgrid{grid-template-columns:repeat(2,1fr);}}
+.rc{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:1rem;
+  text-align:center;position:relative;overflow:hidden;}
+.rc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.rc1::after{background:var(--green);}.rc2::after{background:var(--teal);}
+.rc3::after{background:var(--amber);}.rc4::after{background:var(--orange);}.rc5::after{background:var(--red);}
+.rc-yr{font-family:var(--fh);font-size:1.2rem;font-weight:800;}
+.rc-pct{font-family:var(--fm);font-size:1rem;margin:0.2rem 0;}
+.rc-lbl{font-size:0.68rem;color:var(--muted);}
+
+/* 3D */
+#lung-canvas{width:100%;height:360px;border-radius:14px;border:1px solid var(--border);display:block;}
+.lbtns{display:flex;gap:0.6rem;margin-top:0.9rem;flex-wrap:wrap;}
+.lbtn{padding:0.45rem 1.1rem;border-radius:100px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-size:0.8rem;cursor:pointer;transition:all 0.2s;}
+.lbtn:hover,.lbtn.on{background:rgba(0,212,170,0.1);border-color:var(--teal);color:var(--teal);}
+
+/* HISTORY TABLE */
+.htbl{width:100%;border-collapse:collapse;font-size:0.84rem;}
+.htbl th{padding:0.65rem 1rem;text-align:left;font-size:0.7rem;color:var(--muted);
+  text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);font-weight:500;}
+.htbl td{padding:0.75rem 1rem;border-bottom:1px solid rgba(255,255,255,0.04);}
+.htbl tr:hover td{background:rgba(0,212,170,0.02);}
+.dtag{display:inline-block;padding:0.18rem 0.65rem;border-radius:100px;font-size:0.72rem;font-weight:500;}
+.dg{background:rgba(34,197,94,0.12);color:var(--green);}
+.da{background:rgba(245,158,11,0.12);color:var(--amber);}
+.do{background:rgba(249,115,22,0.12);color:var(--orange);}
+.dr{background:rgba(239,68,68,0.12);color:var(--red);}
+
+/* FEATURES GRID */
+.fgrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1rem;margin-top:1.5rem;}
+.fc{background:var(--bg3);border:1px solid var(--border);border-radius:13px;padding:1.4rem;transition:all 0.25s;}
+.fc:hover{border-color:rgba(0,212,170,0.3);transform:translateY(-3px);}
+.fc-ic{font-size:1.4rem;margin-bottom:0.7rem;}
+.fc h3{font-family:var(--fh);font-size:0.92rem;font-weight:700;margin-bottom:0.35rem;}
+.fc p{font-size:0.8rem;color:var(--muted);line-height:1.5;}
+.bnew{display:inline-block;background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.25);
+  color:var(--purple);font-size:0.6rem;font-family:var(--fm);padding:0.12rem 0.45rem;
+  border-radius:100px;margin-left:0.35rem;vertical-align:middle;}
+
+/* ABOUT */
+.astats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1.5rem;}
+.ast{background:var(--bg3);border:1px solid var(--border);border-radius:13px;padding:1.4rem;text-align:center;}
+.ast-n{font-family:var(--fh);font-size:2.2rem;font-weight:800;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.ast-l{font-size:0.78rem;color:var(--muted);margin-top:0.2rem;}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem;color:var(--muted);}
+.empty div{font-size:2.5rem;margin-bottom:0.7rem;}
+
+/* SPINNER */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,0.2);
+  border-top-color:#000;border-radius:50%;animation:sp 0.6s linear infinite;vertical-align:middle;margin-right:0.4rem;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+/* CHATBOT */
+#chatbot{position:fixed;bottom:1.8rem;right:1.8rem;z-index:500;}
+.cfab{width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  border:none;cursor:pointer;font-size:1.3rem;
+  box-shadow:0 4px 20px rgba(0,212,170,0.4);transition:transform 0.2s;
+  display:flex;align-items:center;justify-content:center;}
+.cfab:hover{transform:scale(1.1);}
+.cwin{position:absolute;bottom:64px;right:0;width:310px;height:420px;
+  background:var(--bg3);border:1px solid rgba(0,212,170,0.2);
+  border-radius:18px;overflow:hidden;display:none;flex-direction:column;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.cwin.on{display:flex;}
+.chad{padding:0.85rem 1.1rem;
+  background:linear-gradient(135deg,rgba(0,212,170,0.08),rgba(59,130,246,0.08));
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.65rem;}
+.cav{width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  display:flex;align-items:center;justify-content:center;font-size:0.85rem;}
+.chad h4{font-family:var(--fh);font-size:0.85rem;font-weight:700;}
+.chad p{font-size:0.68rem;color:var(--green);}
+.cmsgs{flex:1;overflow-y:auto;padding:0.85rem;display:flex;flex-direction:column;gap:0.65rem;}
+.cmsgs::-webkit-scrollbar{width:3px;}
+.cm{max-width:88%;padding:0.58rem 0.85rem;border-radius:10px;font-size:0.8rem;line-height:1.5;}
+.cm.ai{background:rgba(0,212,170,0.07);border:1px solid rgba(0,212,170,0.12);align-self:flex-start;}
+.cm.user{background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.18);align-self:flex-end;}
+.chips{display:flex;flex-wrap:wrap;gap:0.3rem;padding:0 0.85rem 0.5rem;}
+.chip{background:var(--bg2);border:1px solid var(--border);border-radius:100px;
+  padding:0.22rem 0.65rem;font-size:0.68rem;color:var(--muted);cursor:pointer;transition:all 0.2s;}
+.chip:hover{border-color:var(--teal);color:var(--teal);}
+.cinp{padding:0.65rem;border-top:1px solid var(--border);display:flex;gap:0.45rem;}
+.cinput{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  padding:0.52rem 0.78rem;color:var(--text);font-size:0.8rem;outline:none;font-family:var(--fb);}
+.csend{width:32px;height:32px;flex-shrink:0;border-radius:8px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--teal),var(--blue));font-size:0.85rem;
+  display:flex;align-items:center;justify-content:center;}
+
+/* TOAST */
+.toast{position:fixed;top:4.5rem;right:1.5rem;z-index:600;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:9px;padding:0.7rem 1.1rem;font-size:0.83rem;
+  box-shadow:0 8px 30px rgba(0,0,0,0.3);
+  opacity:0;transform:translateY(-8px);transition:all 0.3s;pointer-events:none;}
+.toast.on{opacity:1;transform:translateY(0);}
+.toast.ok{border-color:rgba(34,197,94,0.4);color:var(--green);}
+.toast.err{border-color:rgba(239,68,68,0.4);color:#f87171;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">SpiroVision AI</div>
+  <div class="nav-right">
+    <select class="lang-sel" onchange="setLang(this.value)">
+      <option value="en">🇬🇧 English</option>
+      <option value="te">🇮🇳 Telugu</option>
+      <option value="hi">🇮🇳 Hindi</option>
+      <option value="ta">🇮🇳 Tamil</option>
+      <option value="kn">🇮🇳 Kannada</option>
+    </select>
+    <div class="nav-user">Hello, <span id="nav-name">{{ name }}</span></div>
+    <button class="nbtn" onclick="location.href='/logout'">Logout</button>
+  </div>
+</nav>
+
+<div class="app-wrap">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-sec">Main</div>
+    <div class="sb-lnk on" onclick="go('analyze',this)"><span class="sb-ic">🔬</span><span id="sb-analyze">Analyze</span></div>
+    <div class="sb-lnk"    onclick="go('results',this)"><span class="sb-ic">📊</span><span id="sb-results">Results</span></div>
+    <div class="sb-sec">Visualize</div>
+    <div class="sb-lnk"    onclick="go('lung3d',this)"> <span class="sb-ic">🫁</span><span id="sb-lung3d">3D Lung View</span></div>
+    <div class="sb-lnk"    onclick="go('risk',this)">   <span class="sb-ic">📅</span><span id="sb-risk">Risk Timeline</span></div>
+    <div class="sb-sec">Account</div>
+    <div class="sb-lnk"    onclick="go('history',this)"><span class="sb-ic">🕒</span><span id="sb-history">My History</span></div>
+    <div class="sb-sec">Info</div>
+    <div class="sb-lnk"    onclick="go('features',this)"><span class="sb-ic">⚡</span><span id="sb-features">Features</span></div>
+    <div class="sb-lnk"    onclick="go('about',this)">   <span class="sb-ic">ℹ️</span><span id="sb-about">About</span></div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ═══ ANALYZE ═══ -->
+    <div class="page on" id="page-analyze">
+      <div class="ptitle" id="t-analyzeTitle">Lung Health Analysis</div>
+      <div class="psub"   id="t-analyzeSub">Enter your spirometry values — AI will detect the disease and stage</div>
+      <div class="two">
+        <!-- Input card -->
+        <div class="card">
+          <div class="card-hd">
+            <div class="dots"><div class="dot" style="background:#ef4444"></div><div class="dot" style="background:#f59e0b"></div><div class="dot" style="background:#22c55e"></div></div>
+            <span class="card-t" id="t-patInput">Patient Input</span>
+          </div>
+          <div class="card-bd">
+            <div class="fgrid">
+              <div class="fg">
+                <label class="fl" id="t-name">Patient Name</label>
+                <input class="fi" id="inp-name" placeholder="e.g. Ravi Kumar" type="text"/>
+              </div>
+              <div class="fg">
+                <label class="fl" id="t-age">Age</label>
+                <input class="fi" id="inp-age" type="number" value="50" min="5" max="100"/>
+              </div>
+              <div class="fg">
+                <label class="fl" id="t-sex">Sex</label>
+                <select class="fi" id="inp-sex">
+                  <option value="M" id="t-male">Male</option>
+                  <option value="F" id="t-female">Female</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label class="fl" id="t-smoke">Smoking Status</label>
+                <select class="fi" id="inp-smoke">
+                  <option value="0" id="t-ns">Non-Smoker</option>
+                  <option value="1" id="t-sm">Smoker</option>
+                  <option value="2" id="t-ex">Ex-Smoker</option>
+                </select>
+              </div>
+            </div>
+            <div class="rw">
+              <div class="rt"><span class="rl" id="t-fev1l">FEV1 — Air exhaled in 1 second (L)</span><span class="rv" id="fev1v">2.5</span></div>
+              <input type="range" id="sl-fev1" min="0.5" max="5.5" step="0.1" value="2.5"
+                     oninput="document.getElementById('fev1v').textContent=parseFloat(this.value).toFixed(1)"/>
+            </div>
+            <div class="rw">
+              <div class="rt"><span class="rl" id="t-fvcl">FVC — Total air exhaled (L)</span><span class="rv" id="fvcv">3.5</span></div>
+              <input type="range" id="sl-fvc" min="0.5" max="6.5" step="0.1" value="3.5"
+                     oninput="document.getElementById('fvcv').textContent=parseFloat(this.value).toFixed(1)"/>
+            </div>
+            <div class="rw">
+              <div class="rt"><span class="rl" id="t-pefl">PEF — Peak flow rate (L/s)</span><span class="rv" id="pefv">5.0</span></div>
+              <input type="range" id="sl-pef" min="0.5" max="12" step="0.1" value="5.0"
+                     oninput="document.getElementById('pefv').textContent=parseFloat(this.value).toFixed(1)"/>
+            </div>
+            <button class="btn-go" id="btn-analyze" onclick="analyze()">
+              🔬 <span id="t-abtn">Analyze Lung Health</span>
+            </button>
+          </div>
+        </div>
+        <!-- Quick result preview -->
+        <div class="card">
+          <div class="card-hd">
+            <div class="dots"><div class="dot" style="background:#ef4444"></div><div class="dot" style="background:#f59e0b"></div><div class="dot" style="background:#22c55e"></div></div>
+            <span class="card-t" id="t-qprev">Quick Result</span>
+          </div>
+          <div class="card-bd" id="quick-res">
+            <div class="empty"><div>🫁</div><span id="t-noRes">Enter values and click Analyze</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ RESULTS ═══ -->
+    <div class="page" id="page-results">
+      <div class="ptitle">Diagnosis Result</div>
+      <div class="psub">Complete AI analysis of your lung health</div>
+      <div id="full-res">
+        <div class="empty"><div>📊</div>Run an analysis first from the Analyze page</div>
+      </div>
+    </div>
+
+    <!-- ═══ 3D LUNG ═══ -->
+    <div class="page" id="page-lung3d">
+      <div class="ptitle">3D Lung Visualization</div>
+      <div class="psub">Interactive 3D model — drag to rotate — click buttons to see disease stages</div>
+      <div class="card">
+        <div class="card-bd" style="padding:1rem">
+          <canvas id="lung-canvas"></canvas>
+          <div class="lbtns">
+            <button class="lbtn on" onclick="setStage('normal',this)">Normal</button>
+            <button class="lbtn"    onclick="setStage('mild',this)">Mild COPD</button>
+            <button class="lbtn"    onclick="setStage('moderate',this)">Moderate COPD</button>
+            <button class="lbtn"    onclick="setStage('severe',this)">Severe COPD</button>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.9rem">
+        <div style="padding:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:12px;display:flex;gap:0.7rem;align-items:flex-start">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--green);margin-top:0.3rem;flex-shrink:0"></div>
+          <div><strong style="font-size:0.86rem">Normal Airways</strong><br/><span style="font-size:0.77rem;color:var(--muted)">FEV1/FVC above 0.75. Full airflow. No obstruction detected.</span></div>
+        </div>
+        <div style="padding:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:12px;display:flex;gap:0.7rem;align-items:flex-start">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--amber);margin-top:0.3rem;flex-shrink:0"></div>
+          <div><strong style="font-size:0.86rem">Mild Obstruction</strong><br/><span style="font-size:0.77rem;color:var(--muted)">FEV1/FVC 0.65 to 0.75. Early airway narrowing begins.</span></div>
+        </div>
+        <div style="padding:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:12px;display:flex;gap:0.7rem;align-items:flex-start">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--red);margin-top:0.3rem;flex-shrink:0"></div>
+          <div><strong style="font-size:0.86rem">Severe Obstruction</strong><br/><span style="font-size:0.77rem;color:var(--muted)">FEV1/FVC below 0.45. Major airflow blockage present.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ RISK ═══ -->
+    <div class="page" id="page-risk">
+      <div class="ptitle">5-Year Risk Timeline</div>
+      <div class="psub">Predicted COPD progression risk — updates automatically after each analysis</div>
+      <div class="rgrid" id="risk-grid">
+        <div class="rc rc1"><div class="rc-yr">Year 1</div><div class="rc-pct" style="color:var(--green)">—</div><div class="rc-lbl">Run analysis first</div></div>
+        <div class="rc rc2"><div class="rc-yr">Year 2</div><div class="rc-pct" style="color:var(--teal)">—</div><div class="rc-lbl">Run analysis first</div></div>
+        <div class="rc rc3"><div class="rc-yr">Year 3</div><div class="rc-pct" style="color:var(--amber)">—</div><div class="rc-lbl">Run analysis first</div></div>
+        <div class="rc rc4"><div class="rc-yr">Year 4</div><div class="rc-pct" style="color:var(--orange)">—</div><div class="rc-lbl">Run analysis first</div></div>
+        <div class="rc rc5"><div class="rc-yr">Year 5</div><div class="rc-pct" style="color:var(--red)">—</div><div class="rc-lbl">Run analysis first</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ HISTORY ═══ -->
+    <div class="page" id="page-history">
+      <div class="ptitle">My Analysis History</div>
+      <div class="psub">All your previous diagnoses — saved to your account</div>
+      <div class="card">
+        <div class="card-bd" style="padding:0" id="hist-wrap">
+          <div class="empty"><div>🕒</div>No history yet. Run an analysis to see results here.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ FEATURES ═══ -->
+    <div class="page" id="page-features">
+      <div class="ptitle">14 Advanced Features</div>
+      <div class="psub">Everything SpiroVision AI can do — all in one platform</div>
+      <div class="fgrid2">
+        <div class="fc"><div class="fc-ic">🫁</div><h3>Multi-Modal Input <span class="bnew">NEW</span></h3><p>Enter values manually, upload CSV from spirometer, or upload report image for OCR-based reading.</p></div>
+        <div class="fc"><div class="fc-ic">🧠</div><h3>AI Stage Detection <span class="bnew">NEW</span></h3><p>Detects Normal, Mild COPD, Moderate COPD, and Severe COPD with exact AI confidence percentage.</p></div>
+        <div class="fc"><div class="fc-ic">🌐</div><h3>3D Lung Visualizer <span class="bnew">NEW</span></h3><p>Interactive 3D lung model showing affected areas by disease stage. Drag to rotate and explore.</p></div>
+        <div class="fc"><div class="fc-ic">📅</div><h3>5-Year Risk Timeline <span class="bnew">NEW</span></h3><p>Predicts disease progression probability for the next 1 to 5 years based on current lung function.</p></div>
+        <div class="fc"><div class="fc-ic">🤖</div><h3>AI Medical Chatbot <span class="bnew">NEW</span></h3><p>Ask questions about COPD, FEV1, FVC, symptoms, treatment, diet, and exercises. Always available.</p></div>
+        <div class="fc"><div class="fc-ic">🔐</div><h3>Login and Signup <span class="bnew">NEW</span></h3><p>Secure user accounts. Each user has private data, history, and personalized analysis records.</p></div>
+        <div class="fc"><div class="fc-ic">🕒</div><h3>Analysis History <span class="bnew">NEW</span></h3><p>Every analysis saved to your account. Login again at any time to see all previous diagnoses.</p></div>
+        <div class="fc"><div class="fc-ic">🌍</div><h3>5 Languages <span class="bnew">NEW</span></h3><p>Full support for English, Telugu, Hindi, Tamil, and Kannada. Switch language from the top bar.</p></div>
+        <div class="fc"><div class="fc-ic">💨</div><h3>Blow Quality Scoring <span class="bnew">NEW</span></h3><p>Detects poor spirometry test quality — Early Termination, Sub-Maximal Blast, Extra Breathing errors.</p></div>
+        <div class="fc"><div class="fc-ic">📊</div><h3>Confidence Percentage</h3><p>Every prediction shows an AI confidence score so patients and doctors can trust the result fully.</p></div>
+        <div class="fc"><div class="fc-ic">🌿</div><h3>Air Quality Integration <span class="bnew">NEW</span></h3><p>Connects local PM2.5 and NO2 pollution data with lung function for improved risk assessment.</p></div>
+        <div class="fc"><div class="fc-ic">⚡</div><h3>Arduino Hardware Mode <span class="bnew">NEW</span></h3><p>Connect a real spirometer via Arduino and MPX5010DP sensor for live real-time readings.</p></div>
+        <div class="fc"><div class="fc-ic">📝</div><h3>Doctor Advice Output</h3><p>Specific medical advice and recommended next steps given automatically based on the detected stage.</p></div>
+        <div class="fc"><div class="fc-ic">🎯</div><h3>Stage Indicator Bar <span class="bnew">NEW</span></h3><p>Visual progress bar showing exactly where the patient sits on the disease severity scale.</p></div>
+      </div>
+    </div>
+
+    <!-- ═══ ABOUT ═══ -->
+    <div class="page" id="page-about">
+      <div class="ptitle">About SpiroVision AI</div>
+      <div class="psub">World's most advanced lung intelligence platform</div>
+      <div class="astats">
+        <div class="ast"><div class="ast-n">98%</div><div class="ast-l">Model Accuracy</div></div>
+        <div class="ast"><div class="ast-n">1200+</div><div class="ast-l">Training Patients</div></div>
+        <div class="ast"><div class="ast-n">14</div><div class="ast-l">Advanced Features</div></div>
+        <div class="ast"><div class="ast-n">4</div><div class="ast-l">Disease Stages</div></div>
+        <div class="ast"><div class="ast-n">5</div><div class="ast-l">Languages</div></div>
+      </div>
+      <div class="card">
+        <div class="card-bd">
+          <p style="line-height:1.9;color:var(--muted);font-size:0.88rem">
+            SpiroVision AI uses a GradientBoosting machine learning model trained on 1200 spirometry patients across
+            four disease categories — Normal, Mild COPD, Moderate COPD, and Severe COPD. The model uses 15 clinical
+            features extracted from lung function measurements including FEV1, FVC, FEV1/FVC ratio, peak flow,
+            area under curve, and decay rate to predict disease type and stage with 98% accuracy.
+            Built for educational and research purposes to demonstrate AI-powered medical diagnostics
+            accessible to rural and elderly patients across India.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- content -->
+</div><!-- app-wrap -->
+
+<!-- CHATBOT -->
+
+<!-- AUTH MODAL -->
+<div id="auth-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);z-index:2000;display:none;align-items:center;justify-content:center;">
+  <div style="background:#161b22;border:1px solid rgba(0,212,170,0.25);border-radius:20px;padding:2rem;width:100%;max-width:400px;margin:1rem;position:relative">
+    <button onclick="closeAuth()" style="position:absolute;top:1rem;right:1rem;background:none;border:none;color:#64748b;font-size:1.2rem;cursor:pointer">&#10005;</button>
+    <div style="font-family:var(--fh);font-size:1.4rem;font-weight:800;margin-bottom:0.3rem">Welcome to SpiroVision</div>
+    <div style="color:var(--muted);font-size:0.85rem;margin-bottom:1.5rem">Sign in to save history and track your lung health</div>
+    <div style="display:flex;gap:0.5rem;margin-bottom:1.5rem">
+      <button id="tab-login" onclick="authTab('login')" style="flex:1;padding:0.6rem;border-radius:9px;border:1px solid rgba(0,212,170,0.4);background:rgba(0,212,170,0.1);color:var(--teal);cursor:pointer;font-family:var(--fb);font-size:0.88rem">Sign In</button>
+      <button id="tab-signup" onclick="authTab('signup')" style="flex:1;padding:0.6rem;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:var(--fb);font-size:0.88rem">Create Account</button>
+    </div>
+    <div id="af-login">
+      <input id="au" placeholder="Username" type="text" style="width:100%;background:#0d1117;border:1px solid #1e2d3d;border-radius:9px;padding:0.7rem 1rem;color:#e2e8f0;font-size:0.88rem;outline:none;margin-bottom:0.7rem;font-family:var(--fb);box-sizing:border-box"/>
+      <input id="ap" placeholder="Password" type="password" style="width:100%;background:#0d1117;border:1px solid #1e2d3d;border-radius:9px;padding:0.7rem 1rem;color:#e2e8f0;font-size:0.88rem;outline:none;margin-bottom:0.7rem;font-family:var(--fb);box-sizing:border-box"/>
+      <button onclick="doLogin()" id="login-btn" style="width:100%;padding:0.85rem;background:linear-gradient(135deg,#00d4aa,#3b82f6);border:none;border-radius:10px;color:#000;font-family:var(--fh);font-weight:700;font-size:0.93rem;cursor:pointer">Sign In</button>
+      <div id="lmsg" style="margin-top:0.7rem;font-size:0.82rem;display:none;padding:0.5rem 0.8rem;border-radius:8px"></div>
+    </div>
+    <div id="af-signup" style="display:none">
+      <input id="sn" placeholder="Full Name" type="text" style="width:100%;background:#0d1117;border:1px solid #1e2d3d;border-radius:9px;padding:0.7rem 1rem;color:#e2e8f0;font-size:0.88rem;outline:none;margin-bottom:0.7rem;font-family:var(--fb);box-sizing:border-box"/>
+      <input id="su" placeholder="Username" type="text" style="width:100%;background:#0d1117;border:1px solid #1e2d3d;border-radius:9px;padding:0.7rem 1rem;color:#e2e8f0;font-size:0.88rem;outline:none;margin-bottom:0.7rem;font-family:var(--fb);box-sizing:border-box"/>
+      <input id="sp" placeholder="Password" type="password" style="width:100%;background:#0d1117;border:1px solid #1e2d3d;border-radius:9px;padding:0.7rem 1rem;color:#e2e8f0;font-size:0.88rem;outline:none;margin-bottom:0.7rem;font-family:var(--fb);box-sizing:border-box"/>
+      <button onclick="doSignup()" id="signup-btn" style="width:100%;padding:0.85rem;background:linear-gradient(135deg,#00d4aa,#3b82f6);border:none;border-radius:10px;color:#000;font-family:var(--fh);font-weight:700;font-size:0.93rem;cursor:pointer">Create Account</button>
+      <div id="smsg" style="margin-top:0.7rem;font-size:0.82rem;display:none;padding:0.5rem 0.8rem;border-radius:8px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="chatbot">
+  <div class="cwin" id="cwin">
+    <div class="chad">
+      <div class="cav">🤖</div>
+      <div><h4>SpiroAI Assistant</h4><p>● Online — Medical AI</p></div>
+    </div>
+    <div class="cmsgs" id="cmsgs">
+      <div class="cm ai">Hello! I am SpiroAI, your lung health assistant. Ask me anything about COPD, FEV1, FVC, symptoms, or treatment!</div>
+    </div>
+    <div class="chips">
+      <div class="chip" onclick="chipSend(this)">What is COPD?</div>
+      <div class="chip" onclick="chipSend(this)">What is FEV1?</div>
+      <div class="chip" onclick="chipSend(this)">Improve lung health?</div>
+      <div class="chip" onclick="chipSend(this)">COPD stages?</div>
+    </div>
+    <div class="cinp">
+      <input class="cinput" id="cinput" placeholder="Ask about lung health..." onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="csend" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+  <button class="cfab" onclick="document.getElementById('cwin').classList.toggle('on')">🤖</button>
+</div>
+
+<script>
+// ══════════════════════════════════
+// PAGE NAVIGATION
+// ══════════════════════════════════
+function go(name, link){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.sb-lnk').forEach(l=>l.classList.remove('on'));
+  document.getElementById('page-'+name).classList.add('on');
+  if(link) link.classList.add('on');
+  if(name==='history') loadHistory();
+  if(name==='lung3d' && !renderer3d) setTimeout(init3D, 100);
+}
+
+// ══════════════════════════════════
+// ANALYZE — calls /api/predict
+// ══════════════════════════════════
+async function analyze(){
+  const fev1  = parseFloat(document.getElementById('sl-fev1').value);
+  const fvc   = parseFloat(document.getElementById('sl-fvc').value);
+  const age   = parseInt(document.getElementById('inp-age').value) || 50;
+  const smoke = parseInt(document.getElementById('inp-smoke').value) || 0;
+
+  if(fev1 > fvc){ toast('FEV1 cannot be greater than FVC','err'); return; }
+
+  const btn = document.getElementById('btn-analyze');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Analyzing...';
+
+  try{
+    const res  = await fetch('/api/predict', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({fev1, fvc, age, smoke})
+    });
+    const d = await res.json();
+
+    if(d.error){ toast(d.error,'err'); return; }
+
+    renderQuick(d);
+    renderFull(d);
+    renderRisk(d.risks);
+    // auto-update 3D lung
+    const sm={'Normal':'normal','Mild COPD':'mild','Moderate COPD':'moderate','Severe COPD':'severe'};
+    if(renderer3d) buildLungs(sm[d.disease]||'normal');
+
+    toast('Analysis complete!','ok');
+  }catch(e){
+    toast('Cannot connect to server. Make sure app.py is running!','err');
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = '🔬 <span id="t-abtn">Analyze Lung Health</span>';
+  }
+}
+
+function colorVar(c){
+  return {green:'var(--green)',amber:'var(--amber)',orange:'var(--orange)',red:'var(--red)'}[c]||'var(--teal)';
+}
+
+function renderQuick(d){
+  const cv = colorVar(d.color);
+  document.getElementById('quick-res').innerHTML = `
+    <div style="text-align:center;padding:1.2rem 0">
+      <div style="font-size:2rem;font-family:var(--fh);font-weight:800;color:${cv};margin-bottom:0.3rem">${d.disease}</div>
+      <div style="color:var(--muted);font-size:0.85rem;margin-bottom:1rem">${d.stage}</div>
+      <div style="font-family:var(--fm);font-size:2.8rem;color:var(--teal)">${d.confidence}%</div>
+      <div style="font-size:0.67rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:1rem">AI Confidence</div>
+      <div style="padding:0.9rem;background:rgba(255,255,255,0.04);border-radius:9px;font-size:0.82rem;color:var(--muted);line-height:1.6;text-align:left">${d.advice}</div>
+    </div>`;
+}
+
+function renderFull(d){
+  const cv = colorVar(d.color);
+  const expl = {
+    'Normal':       `FEV1/FVC ratio of ${d.ratio} is above 0.75 — within the normal healthy range. Your lungs show no signs of airflow obstruction.`,
+    'Mild COPD':    `FEV1/FVC ratio of ${d.ratio} is between 0.65 and 0.75 — indicating early airflow limitation. This is Stage 1 COPD. Early treatment helps greatly.`,
+    'Moderate COPD':`FEV1/FVC ratio of ${d.ratio} is between 0.45 and 0.65 — indicating moderate obstruction. This is Stage 2 COPD. Medical treatment is required.`,
+    'Severe COPD':  `FEV1/FVC ratio of ${d.ratio} is below 0.45 — indicating severe airflow obstruction. This is Stage 3 COPD. Urgent specialist care is required immediately.`
+  }[d.disease] || '';
+
+  document.getElementById('full-res').innerHTML = `
+    <div class="res-box ${d.color}">
+      <div class="rdisease" style="color:${cv}">${d.disease}</div>
+      <div class="rstage">${d.stage}</div>
+      <div class="rconf">${d.confidence}%</div>
+      <div class="rconf-l">AI Confidence</div>
+      <div class="radvice">${d.advice}</div>
+    </div>
+    <div class="mets">
+      <div class="met"><div class="met-v">${d.fev1}</div><div class="met-n">FEV1 (L)</div></div>
+      <div class="met"><div class="met-v">${d.fvc}</div><div class="met-n">FVC (L)</div></div>
+      <div class="met"><div class="met-v">${d.ratio}</div><div class="met-n">FEV1/FVC Ratio</div></div>
+    </div>
+    <div style="margin-bottom:1.2rem">
+      <div class="sbar-lbls"><span>Normal</span><span>Mild</span><span>Moderate</span><span>Severe</span></div>
+      <div class="sbar-track"><div class="sbar-fill" id="sbar" style="width:0%"></div></div>
+    </div>
+    <div style="padding:1rem;background:var(--bg2);border:1px solid var(--border);border-radius:11px">
+      <strong style="font-family:var(--fh);display:block;margin-bottom:0.5rem">Clinical Explanation</strong>
+      <span style="color:var(--muted);font-size:0.85rem;line-height:1.7">${expl}</span>
+    </div>`;
+  setTimeout(()=>{ const s=document.getElementById('sbar'); if(s) s.style.width=d.stage_pct+'%'; },100);
+}
+
+function renderRisk(risks){
+  if(!risks) return;
+  const cols=['var(--green)','var(--teal)','var(--amber)','var(--orange)','var(--red)'];
+  const cls=['rc1','rc2','rc3','rc4','rc5'];
+  document.getElementById('risk-grid').innerHTML = risks.map((r,i)=>`
+    <div class="rc ${cls[i]}">
+      <div class="rc-yr">Year ${r.year}</div>
+      <div class="rc-pct" style="color:${cols[i]}">${r.pct}%</div>
+      <div class="rc-lbl">${r.label} Risk</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════
+// HISTORY — calls /api/history
+// ══════════════════════════════════
+async function loadHistory(){
+  const res  = await fetch('/api/history');
+  const data = await res.json();
+  const wrap = document.getElementById('hist-wrap');
+  if(!data.length){
+    wrap.innerHTML = '<div class="empty"><div>🕒</div>No history yet. Run an analysis to see results here.</div>';
+    return;
+  }
+  const tc={'Normal':'dg','Mild COPD':'da','Moderate COPD':'do','Severe COPD':'dr'};
+  wrap.innerHTML = `
+    <table class="htbl">
+      <thead><tr><th>Date</th><th>FEV1</th><th>FVC</th><th>Ratio</th><th>Disease</th><th>Confidence</th></tr></thead>
+      <tbody>
+        ${[...data].reverse().map(r=>`
+          <tr>
+            <td style="color:var(--muted);font-size:0.78rem">${r.date}</td>
+            <td style="font-family:var(--fm)">${r.fev1}</td>
+            <td style="font-family:var(--fm)">${r.fvc}</td>
+            <td style="font-family:var(--fm)">${r.ratio}</td>
+            <td><span class="dtag ${tc[r.disease]||'dg'}">${r.disease}</span></td>
+            <td style="font-family:var(--fm);color:var(--teal)">${r.confidence}%</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ══════════════════════════════════
+// 3D LUNG — THREE.JS
+// ══════════════════════════════════
+let renderer3d=null, scene3d, camera3d, group3d;
+let drag3d=false, px3d=0, py3d=0;
+
+function init3D(){
+  const c = document.getElementById('lung-canvas');
+  if(!c || !window.THREE) return;
+  renderer3d = new THREE.WebGLRenderer({canvas:c, antialias:true, alpha:true});
+  renderer3d.setPixelRatio(window.devicePixelRatio);
+  renderer3d.setClearColor(0,0);
+  const W=c.clientWidth||700, H=360;
+  renderer3d.setSize(W,H);
+  scene3d  = new THREE.Scene();
+  camera3d = new THREE.PerspectiveCamera(55,W/H,0.1,100);
+  camera3d.position.set(0,0.5,6.5);
+  scene3d.add(new THREE.AmbientLight(0xffffff,0.5));
+  const p1=new THREE.PointLight(0x00d4aa,3,20); p1.position.set(4,4,4); scene3d.add(p1);
+  const p2=new THREE.PointLight(0x3b82f6,2,20); p2.position.set(-4,-3,3); scene3d.add(p2);
+  group3d = new THREE.Group(); scene3d.add(group3d);
+  buildLungs('normal');
+  c.addEventListener('mousedown',e=>{drag3d=true;px3d=e.clientX;py3d=e.clientY;});
+  window.addEventListener('mousemove',e=>{
+    if(!drag3d)return;
+    group3d.rotation.y+=(e.clientX-px3d)*0.013;
+    group3d.rotation.x+=(e.clientY-py3d)*0.009;
+    group3d.rotation.x=Math.max(-0.9,Math.min(0.9,group3d.rotation.x));
+    px3d=e.clientX;py3d=e.clientY;
+  });
+  window.addEventListener('mouseup',()=>drag3d=false);
+  window.addEventListener('resize',()=>{
+    const W2=c.clientWidth;renderer3d.setSize(W2,360);
+    camera3d.aspect=W2/360;camera3d.updateProjectionMatrix();
+  });
+  (function anim(){requestAnimationFrame(anim);if(!drag3d)group3d.rotation.y+=0.005;renderer3d.render(scene3d,camera3d);})();
+}
+
+function buildLungs(stage){
+  if(!group3d)return;
+  while(group3d.children.length) group3d.remove(group3d.children[0]);
+  const C={normal:{m:0x22c55e,w:0x00d4aa},mild:{m:0xf59e0b,w:0xfbbf24},
+            moderate:{m:0xf97316,w:0xfb923c},severe:{m:0xef4444,w:0xf87171}}[stage]||{m:0x22c55e,w:0x00d4aa};
+  const mmat=new THREE.MeshPhongMaterial({color:C.m,transparent:true,opacity:0.58,shininess:70});
+  const wmat=new THREE.MeshBasicMaterial({color:C.w,wireframe:true,transparent:true,opacity:0.1});
+
+  [[-1.32],[1.32]].forEach(([xOff])=>{
+    const lg=new THREE.Group();
+    const ug=new THREE.SphereGeometry(1.0,28,28);
+    const um=new THREE.Mesh(ug,mmat.clone()); um.scale.set(0.78,1.15,0.68); um.position.set(0,0.42,0); lg.add(um);
+    const uw=new THREE.Mesh(ug.clone(),wmat.clone()); uw.scale.copy(um.scale); uw.position.copy(um.position); lg.add(uw);
+    const lg2=new THREE.SphereGeometry(0.88,28,28);
+    const lm=new THREE.Mesh(lg2,mmat.clone()); lm.scale.set(0.82,0.92,0.72); lm.position.set(0,-0.55,0); lg.add(lm);
+    const lw=new THREE.Mesh(lg2.clone(),wmat.clone()); lw.scale.copy(lm.scale); lw.position.copy(lm.position); lg.add(lw);
+    lg.position.x=xOff; group3d.add(lg);
+  });
+
+  const bm=new THREE.MeshPhongMaterial({color:0x00ffcc,shininess:100});
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.14,1.5,16),bm);
+  tr.position.set(0,1.55,0); group3d.add(tr);
+  const lb=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.10,0.95,12),bm.clone());
+  lb.position.set(-0.72,0.72,0); lb.rotation.z=0.62; group3d.add(lb);
+  const rb=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.10,0.95,12),bm.clone());
+  rb.position.set(0.72,0.72,0); rb.rotation.z=-0.62; group3d.add(rb);
+
+  const pCount={normal:12,mild:28,moderate:44,severe:62}[stage]||12;
+  const pColor={normal:0x00d4aa,mild:0xf59e0b,moderate:0xf97316,severe:0xef4444}[stage];
+  for(let i=0;i<pCount;i++){
+    const pm=new THREE.Mesh(new THREE.SphereGeometry(0.025,6,6),
+      new THREE.MeshBasicMaterial({color:pColor,transparent:true,opacity:0.4+Math.random()*0.4}));
+    const sx=i%2===0?-1.32:1.32, ang=Math.random()*Math.PI*2, rad=0.75+Math.random()*0.55;
+    pm.position.set(sx+Math.cos(ang)*rad*0.58,Math.sin(ang)*rad*0.7,(Math.random()-0.5)*0.8);
+    group3d.add(pm);
+  }
+}
+
+window.setStage=function(stage,btn){
+  buildLungs(stage);
+  document.querySelectorAll('.lbtn').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on');
+};
+
+// Init 3D on page load too
+window.addEventListener('load', init3D);
+
+// ══════════════════════════════════
+// CHATBOT — calls /api/chat
+// ══════════════════════════════════
+async function sendChat(){
+  const inp=document.getElementById('cinput');
+  const txt=inp.value.trim(); if(!txt)return;
+  addMsg(txt,'user'); inp.value='';
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:txt})});
+  const d=await r.json();
+  setTimeout(()=>addMsg(d.reply,'ai'),400);
+}
+function addMsg(text,type){
+  const d=document.getElementById('cmsgs');
+  const m=document.createElement('div');
+  m.className='cm '+type; m.textContent=text;
+  d.appendChild(m); d.scrollTop=d.scrollHeight;
+}
+function chipSend(el){ document.getElementById('cinput').value=el.textContent; sendChat(); }
+
+// ══════════════════════════════════
+// MULTILANGUAGE
+// ══════════════════════════════════
+const LANGS={
+  te:{
+    't-analyzeTitle':'ఊపిరితిత్తుల ఆరోగ్య విశ్లేషణ',
+    't-analyzeSub':'AI నిర్ధారణ కోసం స్పైరోమెట్రీ విలువలు నమోదు చేయండి',
+    't-patInput':'రోగి సమాచారం','t-qprev':'త్వరిత ఫలితం',
+    't-name':'రోగి పేరు','t-age':'వయసు','t-sex':'లింగం','t-smoke':'ధూమపాన స్థితి',
+    't-male':'పురుషుడు','t-female':'స్త్రీ',
+    't-ns':'ధూమపానం చేయని','t-sm':'ధూమపాని','t-ex':'మాజీ ధూమపాని',
+    't-fev1l':'FEV1 — 1 సెకన్లో గాలి (L)',
+    't-fvcl':'FVC — మొత్తం గాలి (L)','t-pefl':'PEF — గరిష్ట ప్రవాహం (L/s)',
+    't-abtn':'🔬 ఊపిరితిత్తులు విశ్లేషించు','t-noRes':'విలువలు నమోదు చేయండి',
+    'sb-analyze':'విశ్లేషించు','sb-results':'ఫలితాలు','sb-lung3d':'3D వీక్షణ',
+    'sb-risk':'రిస్క్ టైమ్‌లైన్','sb-history':'చరిత్ర','sb-features':'లక్షణాలు','sb-about':'గురించి',
+  },
+  hi:{
+    't-analyzeTitle':'फेफड़े की स्वास्थ्य जांच',
+    't-analyzeSub':'AI निदान के लिए स्पाइरोमेट्री मान दर्ज करें',
+    't-patInput':'रोगी जानकारी','t-qprev':'त्वरित परिणाम',
+    't-name':'रोगी का नाम','t-age':'आयु','t-sex':'लिंग','t-smoke':'धूम्रपान स्थिति',
+    't-male':'पुरुष','t-female':'महिला',
+    't-ns':'धूम्रपान नहीं','t-sm':'धूम्रपानी','t-ex':'पूर्व धूम्रपानी',
+    't-fev1l':'FEV1 — 1 सेकंड में हवा (L)',
+    't-fvcl':'FVC — कुल हवा (L)','t-pefl':'PEF — शिखर प्रवाह (L/s)',
+    't-abtn':'🔬 फेफड़े की जांच करें','t-noRes':'परिणाम देखने के लिए मान दर्ज करें',
+    'sb-analyze':'विश्लेषण','sb-results':'परिणाम','sb-lung3d':'3D फेफड़े',
+    'sb-risk':'जोखिम','sb-history':'इतिहास','sb-features':'विशेषताएं','sb-about':'के बारे में',
+  },
+  ta:{
+    't-analyzeTitle':'நுரையீரல் ஆரோக்கிய பகுப்பாய்வு',
+    't-analyzeSub':'AI நோயறிதலுக்கு ஸ்பைரோமெட்ரி மதிப்புகளை உள்ளிடவும்',
+    't-patInput':'நோயாளி தகவல்','t-qprev':'விரைவு முடிவு',
+    't-name':'நோயாளி பெயர்','t-age':'வயது','t-sex':'பாலினம்','t-smoke':'புகைப்பழக்கம்',
+    't-male':'ஆண்','t-female':'பெண்',
+    't-ns':'புகைபிடிக்காதவர்','t-sm':'புகைபிடிப்பவர்','t-ex':'முன்னாள்',
+    't-fev1l':'FEV1 — 1 நொடியில் காற்று (L)',
+    't-fvcl':'FVC — மொத்த காற்று (L)','t-pefl':'PEF — உச்ச ஓட்டம் (L/s)',
+    't-abtn':'🔬 நுரையீரலை பகுப்பாய்வு','t-noRes':'மதிப்புகளை உள்ளிட்டு பகுப்பாய்வு செய்யவும்',
+  },
+  kn:{
+    't-analyzeTitle':'ಶ್ವಾಸಕೋಶ ಆರೋಗ್ಯ ವಿಶ್ಲೇಷಣೆ',
+    't-analyzeSub':'AI ರೋಗನಿರ್ಣಯಕ್ಕಾಗಿ ಮೌಲ್ಯಗಳನ್ನು ನಮೂದಿಸಿ',
+    't-abtn':'🔬 ಶ್ವಾಸಕೋಶ ವಿಶ್ಲೇಷಿಸು',
+  }
+};
+function setLang(lang){
+  const t=LANGS[lang]; if(!t)return;
+  for(const[id,txt] of Object.entries(t)){
+    const el=document.getElementById(id); if(el)el.textContent=txt;
+  }
+}
+
+// ══════════════════════════════════
+// TOAST
+// ══════════════════════════════════
+function toast(msg,type){
+  const el=document.getElementById('toast');
+  el.className='toast '+type; el.textContent=msg;
+  el.classList.add('on');
+  setTimeout(()=>el.classList.remove('on'),3500);
+}
+
+// ══════════════════════════════════
+// AUTH SYSTEM
+// ══════════════════════════════════
+var _isLoggedIn = '{{ username }}' !== '';
+
+// Fix logout button — show Login if not logged in
+(function(){
+  var nb = document.querySelector('.nbtn');
+  if(!nb) return;
+  if(!_isLoggedIn){
+    nb.textContent = 'Login / Signup';
+    nb.onclick = function(){ openAuth(); };
+  } else {
+    nb.textContent = 'Logout';
+    nb.onclick = function(){ location.href='/logout'; };
+  }
+})();
+
+function openAuth(){ document.getElementById('auth-overlay').style.display='flex'; }
+function closeAuth(){ document.getElementById('auth-overlay').style.display='none'; }
+
+document.getElementById('auth-overlay').addEventListener('click', function(e){
+  if(e.target === this) closeAuth();
+});
+
+function authTab(t){
+  document.getElementById('af-login').style.display   = t==='login'  ? 'block' : 'none';
+  document.getElementById('af-signup').style.display  = t==='signup' ? 'block' : 'none';
+  var tl = document.getElementById('tab-login');
+  var ts = document.getElementById('tab-signup');
+  tl.style.background  = t==='login'  ? 'rgba(0,212,170,0.1)' : 'transparent';
+  tl.style.color        = t==='login'  ? 'var(--teal)' : 'var(--muted)';
+  tl.style.borderColor  = t==='login'  ? 'rgba(0,212,170,0.4)' : 'var(--border)';
+  ts.style.background  = t==='signup' ? 'rgba(0,212,170,0.1)' : 'transparent';
+  ts.style.color        = t==='signup' ? 'var(--teal)' : 'var(--muted)';
+  ts.style.borderColor  = t==='signup' ? 'rgba(0,212,170,0.4)' : 'var(--border)';
+}
+
+function showAuthMsg(id, text, ok){
+  var el = document.getElementById(id);
+  el.textContent = text;
+  el.style.display = 'block';
+  el.style.background = ok ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)';
+  el.style.color = ok ? '#22c55e' : '#ef4444';
+  el.style.border = ok ? '1px solid rgba(34,197,94,0.2)' : '1px solid rgba(239,68,68,0.2)';
+}
+
+async function doLogin(){
+  var u = document.getElementById('au').value.trim();
+  var p = document.getElementById('ap').value;
+  if(!u || !p){ showAuthMsg('lmsg','Please fill all fields', false); return; }
+  var btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  try{
+    var r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    var d = await r.json();
+    if(d.success){ showAuthMsg('lmsg','Welcome '+d.name+'!', true); setTimeout(function(){ location.reload(); }, 800); }
+    else { showAuthMsg('lmsg', d.message||'Login failed', false); btn.disabled=false; btn.textContent='Sign In'; }
+  }catch(e){ showAuthMsg('lmsg','Server error',false); btn.disabled=false; btn.textContent='Sign In'; }
+}
+
+async function doSignup(){
+  var n = document.getElementById('sn').value.trim();
+  var u = document.getElementById('su').value.trim();
+  var p = document.getElementById('sp').value;
+  if(!n||!u||!p){ showAuthMsg('smsg','Please fill all fields', false); return; }
+  var btn = document.getElementById('signup-btn');
+  btn.disabled = true; btn.textContent = 'Creating...';
+  try{
+    var r = await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,username:u,password:p})});
+    var d = await r.json();
+    if(d.success){ showAuthMsg('smsg','Account created! Redirecting...', true); setTimeout(function(){ location.reload(); }, 800); }
+    else { showAuthMsg('smsg', d.message||'Signup failed', false); btn.disabled=false; btn.textContent='Create Account'; }
+  }catch(e){ showAuthMsg('smsg','Server error',false); btn.disabled=false; btn.textContent='Create Account'; }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SpiroVision AI — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:#030712;color:#e2e8f0;
+  font-family:'DM Sans',sans-serif;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+/* Animated background */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 20% 50%,rgba(0,212,170,0.08) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 20%,rgba(59,130,246,0.08) 0%,transparent 60%);
+  pointer-events:none;
+}
+.card{
+  background:rgba(13,17,23,0.9);
+  border:1px solid rgba(0,212,170,0.15);
+  border-radius:24px;padding:2.5rem;
+  width:100%;max-width:420px;
+  backdrop-filter:blur(20px);
+  box-shadow:0 25px 80px rgba(0,0,0,0.5);
+  position:relative;z-index:1;
+}
+.logo{
+  text-align:center;margin-bottom:2rem;
+}
+.logo h1{
+  font-family:'Syne',sans-serif;font-size:2rem;
+  font-weight:800;letter-spacing:-0.03em;
+  background:linear-gradient(135deg,#00d4aa,#3b82f6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo p{font-size:0.85rem;color:#64748b;margin-top:0.3rem;}
+.tabs{display:flex;gap:0.5rem;margin-bottom:1.8rem;
+  background:#0d1117;border-radius:12px;padding:0.3rem;}
+.tab{
+  flex:1;padding:0.6rem;border-radius:8px;border:none;
+  background:transparent;color:#64748b;
+  font-family:'DM Sans',sans-serif;font-size:0.9rem;
+  cursor:pointer;transition:all 0.2s;
+}
+.tab.active{background:rgba(0,212,170,0.12);color:#00d4aa;}
+.form-group{margin-bottom:1rem;}
+.form-label{
+  display:block;font-size:0.78rem;color:#64748b;
+  text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;
+}
+.form-input{
+  width:100%;background:#0d1117;
+  border:1px solid #1e2d3d;border-radius:10px;
+  padding:0.75rem 1rem;color:#e2e8f0;
+  font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;
+  transition:border-color 0.2s;
+}
+.form-input:focus{border-color:rgba(0,212,170,0.5);}
+.btn{
+  width:100%;padding:0.9rem;
+  background:linear-gradient(135deg,#00d4aa,#3b82f6);
+  border:none;border-radius:12px;color:#000;
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:0.95rem;cursor:pointer;margin-top:0.5rem;
+  transition:transform 0.2s,box-shadow 0.2s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,212,170,0.3);}
+.msg{
+  margin-top:1rem;padding:0.75rem;border-radius:8px;
+  font-size:0.85rem;text-align:center;display:none;
+}
+.msg.error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;}
+.msg.success{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#4ade80;}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <h1>SpiroVision AI</h1>
+    <p>Advanced Lung Intelligence Platform</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('login',this)">Login</button>
+    <button class="tab" onclick="switchTab('signup',this)">Sign Up</button>
+  </div>
+
+  <!-- Login -->
+  <div id="form-login">
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-input" id="l-user" placeholder="Enter username" type="text"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="l-pass" placeholder="Enter password" type="password"
+             onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="btn" onclick="doLogin()">Login →</button>
+    <div class="msg" id="l-msg"></div>
+  </div>
+
+  <!-- Signup -->
+  <div id="form-signup" style="display:none">
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="s-name" placeholder="Your full name" type="text"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-input" id="s-user" placeholder="Choose username" type="text"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="s-pass" placeholder="Choose password" type="password"/>
+    </div>
+    <button class="btn" onclick="doSignup()">Create Account →</button>
+    <div class="msg" id="s-msg"></div>
+  </div>
+</div>
+
+<script>
+function switchTab(tab, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('form-login').style.display = tab==='login'?'block':'none';
+  document.getElementById('form-signup').style.display = tab==='signup'?'block':'none';
+}
+async function doLogin(){
+  const u=document.getElementById('l-user').value.trim();
+  const p=document.getElementById('l-pass').value;
+  const msg=document.getElementById('l-msg');
+  if(!u||!p){showMsg(msg,'error','Please enter username and password');return;}
+  const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+  const data=await res.json();
+  if(data.success){showMsg(msg,'success','Welcome back, '+data.name+'!');setTimeout(()=>window.location='/',800);}
+  else showMsg(msg,'error',data.message);
+}
+async function doSignup(){
+  const name=document.getElementById('s-name').value.trim();
+  const u=document.getElementById('s-user').value.trim();
+  const p=document.getElementById('s-pass').value;
+  const msg=document.getElementById('s-msg');
+  if(!name||!u||!p){showMsg(msg,'error','All fields are required');return;}
+  const res=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,username:u,password:p})});
+  const data=await res.json();
+  if(data.success){showMsg(msg,'success','Account created! Redirecting...');setTimeout(()=>window.location='/',800);}
+  else showMsg(msg,'error',data.message);
+}
+function showMsg(el,type,text){
+  el.className='msg '+type;el.textContent=text;el.style.display='block';
+}
+</script>
+</body>
+</html>
